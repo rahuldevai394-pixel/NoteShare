@@ -51,6 +51,10 @@ const noteSchema = new mongoose.Schema(
       type: String,
       required: [true, 'File public ID is required'],
     },
+    fileLocal: {
+      type: Boolean,
+      default: false,
+    },
     fileType: {
       type: String,
       enum: Object.values(FILE_TYPES),
