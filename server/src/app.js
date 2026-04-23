@@ -5,11 +5,15 @@ const morgan = require('morgan');
 const cookieParser = require('cookie-parser');
 const compression = require('compression');
 const hpp = require('hpp');
+const path = require('path');
 const sanitize = require('./middleware/sanitize');
 const errorHandler = require('./middleware/errorHandler');
 const { generalLimiter } = require('./middleware/rateLimiter');
 
 const app = express();
+
+// Serve uploaded files (when Cloudinary is not configured)
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Security headers
 app.use(helmet({

@@ -16,11 +16,10 @@ const createNote = asyncHandler(async (req, res) => {
     throw ApiError.badRequest('Please upload a file (PDF, image, or DOCX)');
   }
 
-  // Upload file to Cloudinary
+  // Upload file (Cloudinary or local storage)
   const result = await uploadToCloudinary(req.file.buffer, {
-    folder: 'college-notes/files',
-    resource_type: 'auto',
-    public_id: `note_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+    originalname: req.file.originalname,
+    mimetype: req.file.mimetype,
   });
 
   // Parse tags
@@ -39,9 +38,11 @@ const createNote = asyncHandler(async (req, res) => {
     tags,
     fileUrl: result.secure_url,
     filePublicId: result.public_id,
+    fileLocal: result.local || false,
     fileType: getFileType(req.file.mimetype),
     fileSize: req.file.size,
-    thumbnailUrl: result.secure_url.replace('/upload/', '/upload/c_fill,h_300,w_400/'),
+    // Use same URL for thumbnail if local storage, otherwise apply Cloudinary transformation
+    thumbnailUrl: result.local ? result.secure_url : result.secure_url.replace('/upload/', '/upload/c_fill,h_300,w_400/'),
     author: req.user._id,
   });
 
@@ -199,8 +200,8 @@ const deleteNote = asyncHandler(async (req, res) => {
     throw ApiError.forbidden('You can only delete your own notes');
   }
 
-  // Delete file from Cloudinary
-  await deleteFromCloudinary(note.filePublicId);
+  // Delete file from Cloudinary or local storage
+  await deleteFromCloudinary(note.filePublicId, 'auto', note.fileLocal);
 
   await Note.findByIdAndDelete(req.params.id);
 
